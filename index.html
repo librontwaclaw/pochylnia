@@ -1,0 +1,822 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8">
+  <title>Wirtualne Laboratorium: Równia Pochyła v7 (Tryb Egzaminacyjny)</title>
+  <style>
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background-color: #f0f4f8;
+      color: #1e293b;
+      margin: 0;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    h1 { margin-top: 0; color: #0f172a; font-size: 1.55rem; }
+    .container {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 20px;
+      max-width: 1150px;
+      width: 100%;
+    }
+    .canvas-box {
+      flex: 2;
+      min-width: 520px;
+      background: #ffffff;
+      border-radius: 12px;
+      box-shadow: 0 4px 6px rgba(0,0,0,0.08);
+      padding: 15px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    canvas {
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      width: 100%;
+      height: auto;
+      cursor: crosshair;
+    }
+    .controls-box {
+      flex: 1;
+      min-width: 320px;
+      background: #ffffff;
+      border-radius: 12px;
+      box-shadow: 0 4px 6px rgba(0,0,0,0.08);
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .control-group {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    label { font-weight: 600; font-size: 0.9rem; display: flex; justify-content: space-between; align-items: center; }
+    input[type="range"] { width: 100%; cursor: pointer; }
+    input[type="range"]:disabled { opacity: 0.45; cursor: not-allowed; }
+    input[type="number"] {
+      width: 75px;
+      padding: 6px;
+      border: 2px solid #94a3b8;
+      border-radius: 6px;
+      font-weight: bold;
+      font-size: 1rem;
+      text-align: center;
+    }
+    input[type="number"]:disabled {
+      background-color: #e2e8f0;
+      color: #475569;
+      cursor: not-allowed;
+    }
+    .buttons {
+      display: flex;
+      gap: 8px;
+      margin-top: 4px;
+    }
+    button {
+      flex: 1;
+      padding: 10px;
+      border: none;
+      border-radius: 6px;
+      font-weight: bold;
+      cursor: pointer;
+      font-size: 0.92rem;
+      transition: background 0.2s;
+    }
+    #btnStart { background-color: #16a34a; color: white; }
+    #btnStart:hover { background-color: #15803d; }
+    #btnPause { background-color: #eab308; color: #1e293b; }
+    #btnPause:hover { background-color: #ca8a04; }
+    #btnReset { background-color: #ef4444; color: white; }
+    #btnReset:hover { background-color: #dc2626; }
+    
+    .lock-panel {
+      background: #fef2f2;
+      border: 2px solid #f87171;
+      padding: 10px;
+      border-radius: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .lock-panel.locked {
+      background: #eff6ff;
+      border-color: #3b82f6;
+    }
+    #btnLockSecret {
+      background-color: #dc2626;
+      color: white;
+      padding: 8px;
+      font-size: 0.88rem;
+    }
+    #btnLockSecret:hover { background-color: #b91c1c; }
+    #btnLockSecret:disabled {
+      background-color: #2563eb;
+      cursor: default;
+    }
+
+    .readout {
+      background: #f1f5f9;
+      padding: 2px 12px;
+      border-radius: 8px;
+      border-left: 4px solid #3b82f6;
+      font-size: 0.92rem;
+      line-height: 1.5;
+    }
+    .readout span { font-weight: bold; color: #0f172a; font-family: monospace; font-size: 1.1rem; }
+    .angles-status {
+      display: flex;
+      justify-content: space-between;
+      gap: 4px;
+      margin-top: 6px;
+    }
+    .angle-badge {
+      flex: 1;
+      text-align: center;
+      padding: 4px 0;
+      border-radius: 4px;
+      font-size: 0.8rem;
+      font-weight: bold;
+      background: #e2e8f0;
+      color: #64748b;
+    }
+    .angle-badge.done {
+      background: #dcfce7;
+      color: #15803d;
+      border: 1px solid #86efac;
+    }
+    .code-box {
+      background: #ecfdf5;
+      border: 2px dashed #10b981;
+      padding: 10px;
+      border-radius: 8px;
+      text-align: center;
+      font-size: 0.88rem;
+    }
+    .code-value {
+      font-family: monospace;
+      font-size: 1.15rem;
+      font-weight: bold;
+      color: #047857;
+      margin-top: 4px;
+      letter-spacing: 0.5px;
+    }
+    .legend {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 6px;
+      font-size: 0.70rem;
+      font-weight: 600;
+    }
+    .legend-item { display: flex; align-items: center; gap: 3px; }
+    .color-dot { width: 12px; height: 12px; border-radius: 50%; display: inline-block; }
+    .checkbox-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+
+  <h1>📐 Wirtualne Laboratorium: Równia Pochyła</h1>
+  <center>&copy Wacław Libront * Bobowa 2026</center><br>
+
+  <div class="container">
+    <div class="canvas-box">
+
+      <canvas id="simCanvas" width="720" height="450"></canvas>
+      
+    </div>
+
+    <div class="controls-box">
+      <div class="control-group">
+        <label>Twój numer z dziennika: <input type="number" id="studentId" min="1" max="45" placeholder="np. 11"></label>
+      </div>
+
+      <div class="readout">
+        ⏱️ Stoper (t): <span id="timeVal">0.00</span> s<br>
+        <!--
+		📊 Zaliczone wymagane kąty:
+        <div class="angles-status" id="anglesStatus">
+          <div class="angle-badge" data-angle="10">10°</div>
+          <div class="angle-badge" data-angle="15">15°</div>
+          <div class="angle-badge" data-angle="20">20°</div>
+          <div class="angle-badge" data-angle="30">30°</div>
+          <div class="angle-badge" data-angle="40">40°</div>
+        </div>
+		-->
+      </div>
+
+      <div class="control-group">
+        <label>Kąt nachylenia (α): <span id="angleLabel">20°</span></label>
+        <input type="range" id="angleSlider" min="5" max="45" value="20" step="1">
+      </div>
+
+      <div class="control-group">
+        <label>Masa skrzyni (m): <span id="massLabel">10 kg</span></label>
+        <input type="range" id="massSlider" min="2" max="50" value="10" step="1">
+      </div>
+
+      <div class="control-group">
+        <label>Współczynnik tarcia (f): <span id="frictionLabel">0.00</span></label>
+        <input type="range" id="frictionSlider" min="0" max="0.60" value="0.00" step="0.01">
+		<button id="btnLockSecret">🔒 Zablokuj tarcie</button>
+      </div>
+
+      <label class="checkbox-group">
+        <input type="checkbox" id="showVectors" checked> Pokaż wektory sił na skrzyni
+      </label>
+
+      <label class="checkbox-group">
+        <input type="checkbox" id="enableLens" checked> 🔍 Włącz precyzyjną lupę (0,01 m)
+      </label>
+
+      <div class="buttons">
+        <button id="btnStart">▶ Start</button>
+        <button id="btnPause">⏸ Pauza</button>
+        <button id="btnReset">↺ Reset</button>
+      </div>
+
+	<div class="legend">
+        <div class="legend-item"><span class="color-dot" style="background:#ef4444;"></span> Fg (ciężar)</div>
+        <div class="legend-item"><span class="color-dot" style="background:#3b82f6;"></span> Fn (nacisk)</div>
+        <div class="legend-item"><span class="color-dot" style="background:#f97316;"></span> Ft (tarcie)</div>
+        <div class="legend-item"><span class="color-dot" style="background:#16a34a;"></span> Fw (wypadkowa)</div>
+      </div>
+<!--
+      <div class="code-box">
+        🔐 <b>Kod potwierdzenia do arkusza:</b>
+        <div class="code-value" id="verifyCode">Wpisz nr i zmierz 5 kątów</div>
+ -->     
+	 </div>
+	 
+    </div>
+  </div>
+
+<script>
+  const canvas = document.getElementById('simCanvas');
+  const ctx = canvas.getContext('2d');
+
+  // Bufor wysokiej rozdzielczości dla ostrego powiększenia lupy
+  const hiResFactor = 3;
+  const offCanvas = document.createElement('canvas');
+  offCanvas.width = canvas.width * hiResFactor;
+  offCanvas.height = canvas.height * hiResFactor;
+  const offCtx = offCanvas.getContext('2d');
+
+  // Elementy UI
+  const studentIdInput = document.getElementById('studentId');
+  const lockPanel = document.getElementById('lockPanel');
+  const lockDesc = document.getElementById('lockDesc');
+  const btnLockSecret = document.getElementById('btnLockSecret');
+
+  const angleSlider = document.getElementById('angleSlider');
+  const massSlider = document.getElementById('massSlider');
+  const frictionSlider = document.getElementById('frictionSlider');
+  const showVectorsCheck = document.getElementById('showVectors');
+  const enableLensCheck = document.getElementById('enableLens');
+
+  const angleLabel = document.getElementById('angleLabel');
+  const massLabel = document.getElementById('massLabel');
+  const frictionLabel = document.getElementById('frictionLabel');
+
+  const timeVal = document.getElementById('timeVal');
+  //const verifyCodeDiv = document.getElementById('verifyCode');
+  const angleBadges = document.querySelectorAll('.angle-badge');
+
+  // Wymagane kąty do kodu kontrolnego
+  const REQUIRED_ANGLES = [10, 15, 20, 30, 40];
+  let recordedTimes = {};
+
+  // Parametry fizyczne
+  const g = 9.81;
+  const l = 5.0;
+  let angleDeg = 20;
+  let mass = 10;
+  let mu = 0.00;
+  let isSecretMode = false;
+
+  // Stan symulacji i lupy
+  let s = 0;
+  let v = 0;
+  let t = 0;
+  let isRunning = false;
+  let lastTimestamp = null;
+  let mouseX = -1000;
+  let mouseY = -1000;
+  let isMouseOver = false;
+
+  function updateCodeStatus() {
+    const id = parseInt(studentIdInput.value);
+
+    angleBadges.forEach(badge => {
+      const ang = parseInt(badge.getAttribute('data-angle'));
+      if (recordedTimes[ang] !== undefined) {
+        badge.classList.add('done');
+        badge.textContent = `${ang}° ✓`;
+      } else {
+        badge.classList.remove('done');
+        badge.textContent = `${ang}°`;
+      }
+    });
+
+    if (!id || id < 1) {
+      //verifyCodeDiv.textContent = "Najpierw wpisz nr z dziennika!";
+      return;
+    }
+
+    const completedCount = Object.keys(recordedTimes).length;
+    if (completedCount === REQUIRED_ANGLES.length) {
+      let sumTimeHundredths = 0;
+      for (const ang of REQUIRED_ANGLES) {
+        sumTimeHundredths += Math.round(recordedTimes[ang] * 100);
+      }
+      const modeTag = isSecretMode ? `F${Math.round(mu * 100)}` : `JAWNE`;
+      //verifyCodeDiv.textContent = `NR${id}-${modeTag}-T${sumTimeHundredths}`;
+    } else {
+      const missing = REQUIRED_ANGLES.filter(a => recordedTimes[a] === undefined);
+      //verifyCodeDiv.textContent = `Brakuje kątów: ${missing.join('°, ')}°`;
+    }
+  }
+
+  function updateDimensions() {
+    angleDeg = parseFloat(angleSlider.value);
+    mass = parseFloat(massSlider.value);
+    if (!isSecretMode) {
+      mu = parseFloat(frictionSlider.value);
+      frictionLabel.textContent = mu.toFixed(2);
+    }
+
+    angleLabel.textContent = angleDeg + '°';
+    massLabel.textContent = mass + ' kg';
+  }
+
+  function resetSim() {
+    isRunning = false;
+    s = 0;
+    v = 0;
+    t = 0;
+    lastTimestamp = null;
+    timeVal.textContent = '0.00';
+    draw();
+  }
+
+  // Aktywacja trybu tajnego tarcia
+  btnLockSecret.addEventListener('click', () => {
+    const id = parseInt(studentIdInput.value);
+    if (!id || id < 1) {
+      alert("Najpierw wpisz swój numer z dziennika!");
+      studentIdInput.focus();
+      return;
+    }
+
+    // Losowanie tajnego tarcia z przedziału 0.04 - 0.14 (gwarantuje zjazd nawet przy 10°, bo tan(10°) = 0.176)
+    const randomHundredths = Math.floor(Math.random() * 11) + 4; // 4..14 -> 0.04..0.14
+    mu = randomHundredths / 100;
+    isSecretMode = true;
+
+    // Blokada UI
+    studentIdInput.disabled = true;
+    frictionSlider.disabled = true;
+    frictionLabel.textContent = "🔒";
+    btnLockSecret.disabled = true;
+    btnLockSecret.textContent = "🔒 Tarcie zablokowane";
+    lockPanel.classList.add('locked');
+    lockDesc.innerHTML = "🔐 <b>Tryb pomiarowy aktywny:</b> Komputer wylosował ukryty współczynnik tarcia. Zmierz 5 wymaganych kątów i wyznacz siłę tarcia z obliczeń!";
+
+    // Wyzerowanie dotychczasowych pomiarów próbnych
+    recordedTimes = {};
+    updateCodeStatus();
+    resetSim();
+  });
+
+  function drawArrow(c, fromX, fromY, toX, toY, color, label) {
+    const headlen = 10;
+    const dx = toX - fromX;
+    const dy = toY - fromY;
+    const len = Math.hypot(dx, dy);
+    if (len < 3) return;
+
+    const angle = Math.atan2(dy, dx);
+    c.strokeStyle = color;
+    c.fillStyle = color;
+    c.lineWidth = 3;
+
+    c.beginPath();
+    c.moveTo(fromX, fromY);
+    c.lineTo(toX, toY);
+    c.stroke();
+
+    c.beginPath();
+    c.moveTo(toX, toY);
+    c.lineTo(toX - headlen * Math.cos(angle - Math.PI / 6), toY - headlen * Math.sin(angle - Math.PI / 6));
+    c.lineTo(toX - headlen * Math.cos(angle + Math.PI / 6), toY - headlen * Math.sin(angle + Math.PI / 6));
+    c.closePath();
+    c.fill();
+
+    if (label) {
+      c.font = 'bold 14px sans-serif';
+      c.fillText(label, toX + 6, toY + 4);
+    }
+  }
+
+  function renderScene(c, isHiRes) {
+    const W = canvas.width;
+    const H = canvas.height;
+
+    const grad = c.createLinearGradient(0, 0, 0, H);
+    grad.addColorStop(0, '#e0f2fe');
+    grad.addColorStop(1, '#f8fafc');
+    c.fillStyle = grad;
+    c.fillRect(0, 0, W, H);
+
+    const rad = angleDeg * Math.PI / 180;
+    const scale = 88;
+    const baseLengthPx = l * Math.cos(rad) * scale;
+    const heightPx = l * Math.sin(rad) * scale;
+
+    const startX = 115;
+    const bottomY = 385;
+    const topY = bottomY - heightPx;
+    const endX = startX + baseLengthPx;
+
+    // Podłoże
+    c.fillStyle = '#94a3b8';
+    c.fillRect(0, bottomY, W, H - bottomY);
+
+    // PIONOWA LINIJKA WYSOKOŚCI h
+    const rulerX = 68;
+    const maxRulerM = 4.0;
+    c.strokeStyle = '#1e293b';
+    c.fillStyle = '#1e293b';
+    c.lineWidth = isHiRes ? 1.0 : 1.5;
+
+    c.beginPath();
+    c.moveTo(rulerX, bottomY);
+    c.lineTo(rulerX, bottomY - maxRulerM * scale);
+    c.stroke();
+
+    const stepM = isHiRes ? 0.01 : 0.05;
+    const totalSteps = Math.round(maxRulerM / stepM);
+
+    for (let i = 0; i <= totalSteps; i++) {
+      const m = i * stepM;
+      const ry = bottomY - m * scale;
+
+      const isWhole = Math.abs(m - Math.round(m)) < 0.001;
+      const isHalf = Math.abs(m * 2 - Math.round(m * 2)) < 0.001;
+      const isTenth = Math.abs(m * 10 - Math.round(m * 10)) < 0.001;
+      const isHalfTenth = Math.abs(m * 20 - Math.round(m * 20)) < 0.001;
+
+      let tickLen = 4;
+      if (isWhole) tickLen = 18;
+      else if (isHalf) tickLen = 14;
+      else if (isTenth) tickLen = 10;
+      else if (isHalfTenth) tickLen = 7;
+
+      c.lineWidth = (isWhole || isHalf || isTenth) ? 1.2 : 0.6;
+      c.beginPath();
+      c.moveTo(rulerX - tickLen, ry);
+      c.lineTo(rulerX, ry);
+      c.stroke();
+
+      if (isWhole || isHalf) {
+        c.font = 'bold 11px monospace';
+        c.textAlign = 'right';
+        c.fillStyle = '#0f172a';
+        c.fillText(m.toFixed(1) + 'm', rulerX - 20, ry + 4);
+      } else if (isHiRes && isTenth) {
+        c.font = '7px monospace';
+        c.textAlign = 'right';
+        c.fillStyle = '#2563eb';
+        //c.fillText(m.toFixed(2), rulerX - 12, ry + 2.5);
+      }
+    }
+
+	// Precyzyjny czerwony znacznik na linijce
+    c.save();
+    
+	c.fillStyle = '#dc2626';
+    c.beginPath();
+    c.moveTo(rulerX , topY); 
+    c.lineTo(rulerX+9, topY-4);
+    c.lineTo(rulerX+9 , topY+4);
+
+    c.closePath();
+    c.fill();
+	
+	c.strokeStyle = '#dc2626';
+    c.lineWidth = isHiRes ? 0.8 : 1.5;
+    c.beginPath();
+    c.moveTo(rulerX-4, topY);
+    c.lineTo(rulerX+4, topY);
+    c.stroke();
+	
+	c.restore();
+
+    // Trójkąt równi
+    c.fillStyle = '#cbd5e1';
+    c.strokeStyle = '#475569';
+    c.lineWidth = 2;
+    c.beginPath();
+    c.moveTo(startX, bottomY);
+    c.lineTo(startX, topY);
+    c.lineTo(endX, bottomY);
+    c.closePath();
+    c.fill();
+    c.stroke();
+
+    // Kąt
+    c.fillStyle = '#0f172a';
+    c.font = 'bold 14px sans-serif';
+    c.textAlign = 'left';
+    //c.fillText(`α = ${angleDeg}°`, endX - 65, bottomY - 10);
+
+    // MIARKA NA RÓWNI
+    const totalSlopeSteps = Math.round(l / stepM);
+    for (let i = 0; i <= totalSlopeSteps; i++) {
+      const m = i * stepM;
+      const mx = startX + m * Math.cos(rad) * scale;
+      const my = topY + m * Math.sin(rad) * scale;
+
+      const isWhole = Math.abs(m - Math.round(m)) < 0.001;
+      const isHalf = Math.abs(m * 2 - Math.round(m * 2)) < 0.001;
+      const isTenth = Math.abs(m * 10 - Math.round(m * 10)) < 0.001;
+      const isHalfTenth = Math.abs(m * 20 - Math.round(m * 20)) < 0.001;
+
+      let tickLen = 4;
+      if (isWhole) tickLen = 18;
+      else if (isHalf) tickLen = 14;
+      else if (isTenth) tickLen = 10;
+      else if (isHalfTenth) tickLen = 7;
+
+      c.strokeStyle = '#0f172a';
+      c.lineWidth = (isWhole || isHalf || isTenth) ? 1.2 : 0.6;
+      c.beginPath();
+      c.moveTo(mx, my);
+      c.lineTo(mx - Math.sin(rad) * tickLen, my + Math.cos(rad) * tickLen);
+      c.stroke();
+
+      if (isWhole || isHalf) {
+        const tx = mx - Math.sin(rad) * 28;
+        const ty = my + Math.cos(rad) * 28 + 4;
+        c.font = 'bold 11px monospace';
+        c.textAlign = 'center';
+        c.fillStyle = '#0f172a';
+        c.fillText(m.toFixed(1)+ 'm', tx, ty);
+      } else if (isHiRes && isTenth) {
+        const tx = mx - Math.sin(rad) * 18;
+        const ty = my + Math.cos(rad) * 18 + 2.5;
+        c.font = '7px monospace';
+        c.textAlign = 'center';
+        c.fillStyle = '#2563eb';
+        //c.fillText(m.toFixed(2), tx, ty);
+      }
+    }
+
+    // Pozycja skrzyni
+    const boxSize = 44;
+    const distPx = s * scale;
+    const centerOnSlopeX = startX + distPx * Math.cos(rad);
+    const centerOnSlopeY = topY + distPx * Math.sin(rad);
+
+    const centerX = centerOnSlopeX + (boxSize / 2) * Math.sin(rad);
+    const centerY = centerOnSlopeY - (boxSize / 2) * Math.cos(rad);
+
+    // Rysowanie skrzyni
+    c.save();
+    c.translate(centerX, centerY);
+    c.rotate(rad);
+    c.fillStyle = '#d97706';
+    c.strokeStyle = '#78350f';
+    c.lineWidth = 2;
+    c.fillRect(-boxSize / 2, -boxSize / 2, boxSize, boxSize);
+    c.strokeRect(-boxSize / 2, -boxSize / 2, boxSize, boxSize);
+
+    // Precyzyjny czerwony znacznik na środku podstawy skrzyni
+    c.fillStyle = '#dc2626';
+    c.beginPath();
+    c.moveTo(0, boxSize / 2);
+    c.lineTo(-4, boxSize / 2 - 9);
+    c.lineTo(4, boxSize / 2 - 9);
+    c.closePath();
+    c.fill();
+
+    c.strokeStyle = '#dc2626';
+    c.lineWidth = isHiRes ? 0.8 : 1.5;
+    c.beginPath();
+    c.moveTo(0, boxSize / 2 - 9);
+    c.lineTo(0, boxSize / 2 + 4);
+    c.stroke();
+
+    c.fillStyle = '#fff';
+    c.font = 'bold 12px sans-serif';
+    c.textAlign = 'center';
+    c.fillText(`${mass}kg`, 0, 2);
+    c.restore();
+
+    // Wektory sił
+    const Fg = mass * g;
+    const Fn = Fg * Math.cos(rad);
+    const F_parallel = Fg * Math.sin(rad);
+    let Ft = mu * Fn;
+    let Fw = F_parallel - Ft;
+
+    if (Fw <= 0 && v === 0) {
+      Ft = F_parallel;
+      Fw = 0;
+    }
+
+    if (showVectorsCheck.checked) {
+      const fScale = 0.65;
+      drawArrow(c, centerX, centerY, centerX, centerY + Fg * fScale, '#ef4444', 'Fg');
+
+      const fnX = centerX + Fn * fScale * Math.sin(rad);
+      const fnY = centerY - Fn * fScale * Math.cos(rad);
+      drawArrow(c, centerX, centerY, fnX, fnY, '#3b82f6', 'Fn');
+
+      const ftX = centerX - Ft * fScale * Math.cos(rad);
+      const ftY = centerY - Ft * fScale * Math.sin(rad);
+      drawArrow(c, centerX, centerY, ftX, ftY, '#f97316', 'Ft');
+
+      if (Fw > 0.1) {
+        const fwX = centerX + Fw * fScale * Math.cos(rad);
+        const fwY = centerY + Fw * fScale * Math.sin(rad);
+        drawArrow(c, centerX, centerY, fwX, fwY, '#16a34a', 'Fw');
+      }
+    }
+
+    if (Fw <= 0 && s === 0) {
+      c.fillStyle = '#dc2626';
+      c.font = 'bold 15px sans-serif';
+      c.textAlign = 'left';
+      c.fillText('Tarcie statyczne utrzymuje skrzynię w spoczynku (Fw = 0)!', 165, 45);
+    }
+  }
+
+  function draw() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    renderScene(ctx, false);
+
+    if (enableLensCheck.checked && isMouseOver) {
+      offCtx.save();
+      offCtx.clearRect(0, 0, offCanvas.width, offCanvas.height);
+      offCtx.scale(hiResFactor, hiResFactor);
+      renderScene(offCtx, true);
+      offCtx.restore();
+
+      const lensRadius = 78;
+      const zoom = 4.0;
+
+      const srcSize = (lensRadius * 2) / zoom;
+      const srcX = mouseX - srcSize / 2;
+      const srcY = mouseY - srcSize / 2;
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(mouseX, mouseY, lensRadius, 0, Math.PI * 2);
+      ctx.clip();
+
+      ctx.fillStyle = '#f8fafc';
+      ctx.fillRect(mouseX - lensRadius, mouseY - lensRadius, lensRadius * 2, lensRadius * 2);
+
+      ctx.drawImage(
+        offCanvas,
+        srcX * hiResFactor, srcY * hiResFactor, srcSize * hiResFactor, srcSize * hiResFactor,
+        mouseX - lensRadius, mouseY - lensRadius, lensRadius * 2, lensRadius * 2
+      );
+
+      // Celownik w środku lupy
+      ctx.strokeStyle = 'rgba(220, 38, 38, 0.75)';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(mouseX - 16, mouseY);
+      ctx.lineTo(mouseX + 16, mouseY);
+      ctx.moveTo(mouseX, mouseY - 16);
+      ctx.lineTo(mouseX, mouseY + 16);
+      ctx.stroke();
+
+      ctx.restore();
+
+      // Ramka lupy
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(mouseX, mouseY, lensRadius, 0, Math.PI * 2);
+      ctx.lineWidth = 4;
+      ctx.strokeStyle = '#1e293b';
+      ctx.stroke();
+
+      ctx.fillStyle = '#1e293b';
+      ctx.font = 'bold 11px sans-serif';
+      ctx.textAlign = 'center';
+      //ctx.fillText('LUPA 4x (0,01 m)', mouseX, mouseY + lensRadius + 15);
+      ctx.restore();
+    }
+  }
+
+  function step(timestamp) {
+    if (!isRunning) return;
+    if (!lastTimestamp) lastTimestamp = timestamp;
+    const dt = (timestamp - lastTimestamp) / 1000;
+    lastTimestamp = timestamp;
+
+    const rad = angleDeg * Math.PI / 180;
+    const Fg = mass * g;
+    const Fn = Fg * Math.cos(rad);
+    const F_parallel = Fg * Math.sin(rad);
+    const Ft = mu * Fn;
+    let Fw = F_parallel - Ft;
+
+    if (Fw <= 0 && v <= 0) {
+      Fw = 0;
+      isRunning = false;
+      draw();
+      return;
+    }
+
+    const a = Fw / mass;
+    v += a * dt;
+    s += v * dt;
+    t += dt;
+
+    if (s >= l) {
+      t = Math.sqrt((2 * l) / a);
+      s = l;
+      isRunning = false;
+
+      if (REQUIRED_ANGLES.includes(angleDeg)) {
+        recordedTimes[angleDeg] = t;
+        updateCodeStatus();
+      }
+    }
+
+    timeVal.textContent = t.toFixed(2);
+    draw();
+
+    if (isRunning) {
+      requestAnimationFrame(step);
+    }
+  }
+
+  canvas.addEventListener('mousemove', (e) => {
+    const rect = canvas.getBoundingClientRect();
+    const scaleX = canvas.width / rect.width;
+    const scaleY = canvas.height / rect.height;
+    mouseX = (e.clientX - rect.left) * scaleX;
+    mouseY = (e.clientY - rect.top) * scaleY;
+    isMouseOver = true;
+    if (!isRunning) draw();
+  });
+
+  canvas.addEventListener('mouseleave', () => {
+    isMouseOver = false;
+    if (!isRunning) draw();
+  });
+
+  studentIdInput.addEventListener('input', () => {
+    recordedTimes = {};
+    updateCodeStatus();
+  });
+
+  angleSlider.addEventListener('input', () => { updateDimensions(); resetSim(); });
+  massSlider.addEventListener('input', () => { updateDimensions(); resetSim(); });
+  frictionSlider.addEventListener('input', () => { updateDimensions(); resetSim(); });
+  showVectorsCheck.addEventListener('change', draw);
+  enableLensCheck.addEventListener('change', draw);
+
+  document.getElementById('btnStart').addEventListener('click', () => {
+    if (!studentIdInput.value || parseInt(studentIdInput.value) < 1) {
+      alert("Wpisz najpierw swój numer z dziennika!");
+      studentIdInput.focus();
+      return;
+    }
+    if (s >= l) resetSim();
+    if (!isRunning) {
+      isRunning = true;
+      lastTimestamp = null;
+      requestAnimationFrame(step);
+    }
+  });
+
+  document.getElementById('btnPause').addEventListener('click', () => {
+    isRunning = false;
+  });
+
+  document.getElementById('btnReset').addEventListener('click', resetSim);
+
+  updateDimensions();
+  updateCodeStatus();
+  draw();
+</script>
+</body>
+</html>
